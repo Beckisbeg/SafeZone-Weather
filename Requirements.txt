@@ -1,0 +1,20 @@
+1.User Registration and Login
+As a user, I want to create an account and log in securely, so that I can receive personalized weather and health alerts.
+	2.Profile Setup (Health Conditions)
+As a user, I want to input my respiratory conditions (e.g., asthma, COPD) so the system can tailor alerts to my needs.
+	3.Personalized Weather Alerts
+As a user, I want to receive alerts if the weather conditions (e.g., high pollen count, pollution) could negatively impact my respiratory health.
+	3.Location-based Services
+As a user, I want the app to detect my location or allow me to enter it manually to get local health-related weather forecasts.
+	4.Daily Health Forecast Dashboard
+As a user, I want to see a daily dashboard showing weather conditions, air quality index (AQI), and health risk ratings.
+	5.Recommendations and Precautions
+As a user, I want to get recommendations (e.g., “Stay indoors today,” “Use inhaler”) based on the forecasted conditions.
+	6.Notifications and Reminders
+As a user, I want to get push notifications or email reminders when conditions worsen or when I need to take precautions.
+	7.Emergency Contacts and SOS
+As a user, I want the ability to quickly contact emergency services or a saved contact if I experience breathing problems.
+
+
+We will use OpenAI integration to provide personalized health tips based on user input and location data.
+Also we will use public weather API s to fetch real-time weather and air quality data.
