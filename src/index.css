@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary-background: #ffffff;
+  --color-secondary-background: #3d90d7;
+  --color-surface-background: #3d90d7;
+  --color-accent: #b5fccd;
+  --color-border: #e5e7eb;
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-error: #ef4444;
+  --color-main: #ffffff;
+  --color-hover: #3d90d7;
+  --color-text-primary: #111827;
+  --font-family-main: "Poppins", sans-serif;
+  --font-family-primary: "Host Grotesk";
+  --font-family-heading: "Onest";
+}
+
+body {
+  overflow: hidden;
+  background-color: var(--color-border);
+}
