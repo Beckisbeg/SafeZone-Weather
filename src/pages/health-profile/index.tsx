@@ -11,7 +11,10 @@ export default function HealthProfile() {
   if (isPending) {
     return (
       <div className="flex justify-center items-center h-screen">
-        <div className="text-lg text-gray-600">Loading...</div>
+        <div className="flex items-center">
+          <div className="text-lg text-gray-600">Loading...</div>
+          <div className="animate-spin rounded-full h-8 w-8 border-4 border-blue-500 border-t-transparent"></div>
+        </div>
       </div>
     );
   }

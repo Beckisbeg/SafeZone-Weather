@@ -11,6 +11,7 @@ import {
 import { useCheckWeather } from "../../hooks/useWeather";
 import { toast } from "react-toastify";
 import { useLocationStore, useWeatherStore } from "../../store/store";
+import { useNavigate } from "react-router-dom";
 
 export const customSelectStyles = {
   control: (provided: any) => ({
@@ -24,6 +25,7 @@ export const customSelectStyles = {
 };
 
 export default function CheckWeather() {
+  const navigate = useNavigate();
   const { mutateAsync: checkWeatherCondition, isPending } = useCheckWeather();
   const setLocation = useLocationStore((state) => state.setLocation);
   const setWeatherCondition = useWeatherStore(
@@ -91,6 +93,7 @@ export default function CheckWeather() {
         setLocation(location);
         setWeatherCondition(weatherData);
         toast.success(responseMessage);
+        navigate("/weather-health/dashboard");
       } else {
         toast.error("Something went wrong, please try again later");
       }
