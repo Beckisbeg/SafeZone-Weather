@@ -9,6 +9,8 @@ import {
   LocationSchema,
 } from "../signup/schema";
 import { useCheckWeather } from "../../hooks/useWeather";
+import { toast } from "react-toastify";
+import { useLocationStore, useWeatherStore } from "../../store/store";
 
 export const customSelectStyles = {
   control: (provided: any) => ({
@@ -23,6 +25,10 @@ export const customSelectStyles = {
 
 export default function CheckWeather() {
   const { mutateAsync: checkWeatherCondition, isPending } = useCheckWeather();
+  const setLocation = useLocationStore((state) => state.setLocation);
+  const setWeatherCondition = useWeatherStore(
+    (state) => state.setWeatherCondition
+  );
   const [states, setStates] = useState<
     {
       label: string;
@@ -70,9 +76,24 @@ export default function CheckWeather() {
         longitude: parseFloat(values?.city?.longitude),
         locationName: values?.city?.name,
       };
-      console.log("payload::", weatherPayload);
       const result = await checkWeatherCondition(weatherPayload);
-      console.log("result::", result);
+      if (result.status === 200) {
+        const location = result?.data?.statusCode?.location;
+        const weather = result?.data?.statusCode?.current;
+        const weatherData = {
+          condition: weather?.condition,
+          temperature: weather?.temp_c,
+          humidity: weather?.humidity,
+          last_updated: weather?.last_updated,
+          cloud: weather?.cloud,
+        };
+        const responseMessage = result?.data?.data;
+        setLocation(location);
+        setWeatherCondition(weatherData);
+        toast.success(responseMessage);
+      } else {
+        toast.error("Something went wrong, please try again later");
+      }
     },
   });
 
@@ -144,7 +165,6 @@ export default function CheckWeather() {
               options={states as any}
               value={formik.values.state}
               onChange={(value) => {
-                console.log("state::", value);
                 formik.setFieldValue("state", value);
               }}
               onBlur={formik.handleBlur}

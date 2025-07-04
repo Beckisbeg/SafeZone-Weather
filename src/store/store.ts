@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { UserData } from "./types";
+import type { LocationData, UserData, WeatherData } from "./types";
 
 interface AuthUserStore {
   userData: null | UserData;
@@ -8,13 +8,13 @@ interface AuthUserStore {
 }
 
 interface WeatherStore {
-  weatherData: null | any; // Replace 'any' with your actual weather data type
-  setWeatherData: (weatherData: any | null) => void;
+  weatherCondition: WeatherData | null;
+  setWeatherCondition: (weatherData: WeatherData | null) => void;
 }
 
 interface LocationStore {
-  location: string | null;
-  setLocation: (location: string | null) => void;
+  location: LocationData | null;
+  setLocation: (location: LocationData | null) => void;
 }
 
 export const useAuthStore = create<AuthUserStore>()(
@@ -32,8 +32,8 @@ export const useAuthStore = create<AuthUserStore>()(
 export const useWeatherStore = create<WeatherStore>()(
   persist(
     (set) => ({
-      weatherData: null,
-      setWeatherData: (weatherData) => set({ weatherData }),
+      weatherCondition: null,
+      setWeatherCondition: (weatherCondition) => set({ weatherCondition }),
     }),
     {
       name: "weather data",
