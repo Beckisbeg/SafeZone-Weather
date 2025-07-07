@@ -20,9 +20,9 @@ export default function DashboardLayout() {
   }, [isAuthenticated, isPending, navigate]);
 
   return (
-    <div className="flex items-start">
+    <div className="flex items-start min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 neural-pattern">
       <Sidebar />
-      <div className="p-2 bg-white w-full h-full">
+      <div className="flex-1 p-8 overflow-y-auto">
         <Outlet />
       </div>
     </div>

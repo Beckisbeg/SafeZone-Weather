@@ -14,7 +14,7 @@ function AppRoutes() {
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/weather-health" element={<DashboardLayout />}>
-        <Route index element={<Navigate to={`/dashboard`} replace />} />
+        <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="health-profile" element={<HealthProfile />} />
         <Route path="recommendations" element={<Recommendations />} />

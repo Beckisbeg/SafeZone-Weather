@@ -1,6 +1,6 @@
 import { SidebarItem } from "./sidebarItem";
 import { TbLogout2 } from "react-icons/tb";
-import { RiAiGenerate2 } from "react-icons/ri";
+import { RiAiGenerate2, RiBrainLine } from "react-icons/ri";
 import {
   MdOutlineDashboardCustomize,
   MdOutlineHealthAndSafety,
@@ -26,10 +26,21 @@ function Sidebar() {
   useEffect(() => {}, [currentPath]);
 
   return (
-    <div className="flex flex-col items-center relative text-main h-screen w-[220px] bg-secondary-background p-2">
-      <span className="m-2">Logo</span>
-      <nav className="mt-12">
-        <ul className="flex flex-col gap-7">
+    <div className="flex flex-col items-center relative h-screen w-[280px] glass-nav p-6">
+      {/* Logo Section */}
+      <div className="flex items-center gap-3 mb-8 p-4 rounded-xl glass-card">
+        <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+          <RiBrainLine className="text-white text-xl" />
+        </div>
+        <div>
+          <h1 className="text-xl font-bold gradient-text">SafeZone</h1>
+          <p className="text-xs text-gray-400">Weather App</p>
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex-1 w-full">
+        <ul className="flex flex-col gap-2">
           <li>
             <SidebarItem
               text="Dashboard"
@@ -62,7 +73,7 @@ function Sidebar() {
           </li>
           <li>
             <SidebarItem
-              text="Check weather"
+              text="Check Weather"
               icon={<RiAiGenerate2 className="text-lg" />}
               onClick={() => {
                 handleNavigation("check-weather");
@@ -72,15 +83,19 @@ function Sidebar() {
           </li>
         </ul>
       </nav>
+
+      {/* Logout Button */}
       <div
-        className="absolute bottom-4 w-[80%] rounded-lg p-2 text-center flex items-center gap-2 justify-center cursor-pointer bg-red-700/70  text-main"
+        className="w-full rounded-xl p-4 text-center flex items-center gap-3 justify-center cursor-pointer
+                   bg-gradient-to-r from-red-500/20 to-pink-500/20 hover:from-red-500/30 hover:to-pink-500/30
+                   border border-red-500/30 transition-all duration-300 group"
         onClick={() => {
           queryClient.invalidateQueries({ queryKey: [keys.GET_USER.key] });
           logout();
         }}
       >
-        <TbLogout2 className="text-lg" />
-        <span>Logout</span>
+        <TbLogout2 className="text-lg text-red-400 group-hover:text-red-300 transition-colors" />
+        <span className="text-red-400 group-hover:text-red-300 transition-colors">Logout</span>
       </div>
     </div>
   );

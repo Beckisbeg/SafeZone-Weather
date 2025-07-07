@@ -1,23 +1,204 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
 
-@theme {
-  --color-primary-background: #ffffff;
-  --color-secondary-background: #3d90d7;
-  --color-surface-background: #3d90d7;
-  --color-accent: #b5fccd;
-  --color-border: #e5e7eb;
-  --color-success: #22c55e;
-  --color-warning: #f59e0b;
-  --color-error: #ef4444;
+:root {
+  --color-primary-background: #0f0f23;
+  --color-secondary-background: #1a1a2e;
+  --color-surface-background: #16213e;
+  --color-accent: #667eea;
+  --color-success: #4facfe;
+  --color-warning: #ffecd2;
+  --color-error: #ff9a9e;
   --color-main: #ffffff;
-  --color-hover: #3d90d7;
-  --color-text-primary: #111827;
-  --font-family-main: "Poppins", sans-serif;
-  --font-family-primary: "Host Grotesk";
-  --font-family-heading: "Onest";
+  --color-hover: #a8edea;
+  --color-text-primary: #e2e8f0;
+  --color-text-secondary: #94a3b8;
+  --color-border: #1e293b;
+  --color-card: rgba(30, 41, 59, 0.4);
+  --color-glass: rgba(255, 255, 255, 0.1);
+  --font-family-main: "Inter", sans-serif;
+  --font-family-primary: "Inter", sans-serif;
+  --font-family-heading: "Inter", sans-serif;
+  --font-family-mono: "JetBrains Mono", monospace;
+  
+  /* AI-themed gradients */
+  --gradient-ai-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --gradient-ai-secondary: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  --gradient-ai-accent: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  --gradient-neural: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+  --gradient-data: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+  --gradient-cyber: linear-gradient(135deg, #00c9ff 0%, #92fe9d 100%);
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
-  overflow: hidden;
-  background-color: var(--color-border);
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-family-main);
+  background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+  color: var(--color-text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Glassmorphism utility classes */
+.glass-card {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+}
+
+.glass-nav {
+  background: rgba(15, 15, 35, 0.8);
+  backdrop-filter: blur(20px);
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Gradient text utility */
+.gradient-text {
+  background: var(--gradient-ai-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Animated gradient backgrounds */
+@keyframes gradient-flow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.animated-gradient {
+  background: linear-gradient(-45deg, #667eea, #764ba2, #f093fb, #f5576c);
+  background-size: 400% 400%;
+  animation: gradient-flow 15s ease infinite;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-border);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--gradient-ai-primary);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--gradient-ai-secondary);
+}
+
+/* AI-themed neural network pattern */
+.neural-pattern {
+  background-image: 
+    radial-gradient(circle at 20% 20%, rgba(102, 126, 234, 0.1) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(240, 147, 251, 0.1) 0%, transparent 50%),
+    radial-gradient(circle at 40% 40%, rgba(79, 172, 254, 0.1) 0%, transparent 50%);
+  background-size: 400px 400px, 300px 300px, 200px 200px;
+  animation: neural-float 20s ease-in-out infinite;
+}
+
+@keyframes neural-float {
+  0%, 100% { background-position: 0% 0%, 100% 100%, 50% 50%; }
+  50% { background-position: 100% 100%, 0% 0%, 80% 20%; }
+}
+
+/* Floating particles effect */
+.particles {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.particle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: linear-gradient(45deg, #667eea, #764ba2);
+  border-radius: 50%;
+  animation: float 15s infinite linear;
+  opacity: 0.7;
+}
+
+@keyframes float {
+  0% {
+    transform: translateY(100vh) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.7;
+  }
+  90% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(-100vh) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* Glow effects */
+.glow-blue {
+  box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+}
+
+.glow-purple {
+  box-shadow: 0 0 20px rgba(118, 75, 162, 0.3);
+}
+
+.glow-green {
+  box-shadow: 0 0 20px rgba(34, 197, 94, 0.3);
+}
+
+/* Hover effects for interactive elements */
+.hover-lift {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+/* Loading shimmer effect */
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.1),
+    transparent
+  );
+  background-size: 200% 100%;
+  animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* Responsive design improvements */
+@media (max-width: 768px) {
+  .glass-card {
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  
+  .neural-pattern {
+    background-size: 200px 200px, 150px 150px, 100px 100px;
+  }
 }
