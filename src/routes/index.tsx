@@ -6,6 +6,8 @@ import Dashboard from "../pages/dashboard";
 import HealthProfile from "../pages/health-profile";
 import CheckWeather from "../pages/check-weather";
 import Recommendations from "../pages/recommendations";
+import GenerateRecommendation from "../pages/generate-recommendation";
+import WeatherResults from "../pages/weather-results";
 
 function AppRoutes() {
   return (
@@ -18,7 +20,9 @@ function AppRoutes() {
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="health-profile" element={<HealthProfile />} />
         <Route path="recommendations" element={<Recommendations />} />
+        <Route path="generate-recommendation" element={<GenerateRecommendation />} />
         <Route path="check-weather" element={<CheckWeather />} />
+        <Route path="weather-results" element={<WeatherResults />} />
       </Route>
     </Routes>
   );

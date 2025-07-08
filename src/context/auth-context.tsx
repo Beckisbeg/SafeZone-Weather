@@ -25,7 +25,7 @@ interface AuthContextType {
     authUser: any;
     isAuthenticated: boolean;
   };
-  setTokens: (accessToken: string) => void;
+  setTokens: (accessToken: string, refreshToken?: string) => void;
   clearTokens: () => void;
   accessToken: string | null;
   logout: () => Promise<void>;

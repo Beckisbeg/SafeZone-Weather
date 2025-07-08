@@ -1,28 +1,27 @@
 import Button from "../../components/button";
-import { useFormik } from "formik";
-import { Country, State, City } from "country-state-city";
-import { useEffect, useMemo, useState } from "react";
-import Select from "react-select";
-import {
-  initialCountryValue,
-  initialStateValue,
-  LocationSchema,
-} from "../signup/schema";
+import { useState } from "react";
 import { useCheckWeather } from "../../hooks/useWeather";
 import { toast } from "react-toastify";
 import { useLocationStore, useWeatherStore } from "../../store/store";
 import { useNavigate } from "react-router-dom";
+import LocationPicker from "../../components/LocationPicker";
+import { 
+  MdLocationOn, 
+  MdCloudQueue,
+  MdWbSunny
+} from "react-icons/md";
 
-export const customSelectStyles = {
-  control: (provided: any) => ({
-    ...provided,
-    border: "none",
-    paddingTop: "6px", // Padding inside the control
-    paddingBottom: "6px", // Padding inside the control
-    paddingLeft: "2px", // Padding inside the control
-    paddingRight: "2px", // Padding inside the control
-  }),
-};
+interface LocationData {
+  name: string;
+  coordinates?: {
+    latitude: number;
+    longitude: number;
+  };
+  formattedAddress?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+}
 
 export default function CheckWeather() {
   const navigate = useNavigate();
@@ -31,182 +30,123 @@ export default function CheckWeather() {
   const setWeatherCondition = useWeatherStore(
     (state) => state.setWeatherCondition
   );
-  const [states, setStates] = useState<
-    {
-      label: string;
-      value: string;
-      name: string;
-      countryCode: string;
-      stateCode: string;
-      latitude?: string | null;
-      longitude?: string | null;
-    }[]
-  >([]);
+  const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
 
-  const [cities, setCities] = useState<
-    {
-      label: string;
-      value: string;
-      name: string;
-      countryCode: string;
-      stateCode: string;
-      latitude?: string | null;
-      longitude?: string | null;
-    }[]
-  >([]);
+  const handleLocationSelect = (location: LocationData) => {
+    setSelectedLocation(location);
+  };
 
-  const countries = useMemo(() => {
-    return Country.getAllCountries().map((country) => {
-      return {
-        label: country.name,
-        value: country.isoCode,
-        ...country,
-      };
-    });
-  }, []);
+  const handleCheckWeather = async () => {
+    if (!selectedLocation?.coordinates) {
+      toast.error("Please select a location first");
+      return;
+    }
 
-  const formik = useFormik({
-    initialValues: {
-      country: initialCountryValue,
-      city: initialStateValue,
-      state: initialStateValue,
-    },
-    validationSchema: LocationSchema,
-    onSubmit: async (values) => {
+    try {
       const weatherPayload = {
-        latitude: parseFloat(values?.city?.latitude),
-        longitude: parseFloat(values?.city?.longitude),
-        locationName: values?.city?.name,
+        latitude: selectedLocation.coordinates.latitude,
+        longitude: selectedLocation.coordinates.longitude,
+        locationName: selectedLocation.name,
       };
+      
       const result = await checkWeatherCondition(weatherPayload);
       if (result.status === 200) {
-        const location = result?.data?.statusCode?.location;
-        const weather = result?.data?.statusCode?.current;
-        const weatherData = {
-          condition: weather?.condition,
-          temperature: weather?.temp_c,
-          humidity: weather?.humidity,
-          last_updated: weather?.last_updated,
-          cloud: weather?.cloud,
-        };
-        const responseMessage = result?.data?.data;
-        setLocation(location);
-        setWeatherCondition(weatherData);
+        const weatherData = result?.data?.data;
+        const responseMessage = result?.data?.message;
+        
+        // Store weather data in state for other components
+        setLocation(weatherData?.location);
+        setWeatherCondition({
+          condition: weatherData?.current?.condition,
+          temperature: weatherData?.current?.temp_c,
+          humidity: weatherData?.current?.humidity,
+          last_updated: weatherData?.current?.last_updated,
+          cloud: weatherData?.current?.cloud,
+        });
+        
         toast.success(responseMessage);
-        navigate("/weather-health/dashboard");
+        
+        // Navigate to weather results page with full weather data
+        navigate("/weather-health/weather-results", { 
+          state: { weatherData } 
+        });
       } else {
         toast.error("Something went wrong, please try again later");
       }
-    },
-  });
-
-  useEffect(() => {
-    if (formik.values.country) {
-      const countryStates = State.getStatesOfCountry(
-        formik.values.country?.value
-      ).map((state) => ({
-        label: state.name,
-        value: state.isoCode,
-        name: state.name,
-        countryCode: state.countryCode,
-        stateCode: state.isoCode,
-        latitude: state.latitude,
-        longitude: state.longitude,
-      }));
-      setStates(countryStates);
+    } catch {
+      toast.error("Failed to get weather data");
     }
-  }, [formik.values.country]);
-
-  useEffect(() => {
-    if (formik.values.state && formik.values.country) {
-      const stateCities = City.getCitiesOfState(
-        formik.values.country.value,
-        formik.values.state.value
-      ).map((city) => ({
-        label: city.name,
-        value: city.name,
-        ...city,
-      }));
-      setCities(stateCities);
-    }
-  }, [formik.values.state]);
+  };
 
   return (
-    <div className="flex w-full h-screen items-start mt-24 justify-center gap-8 bg-white overflow-hidden">
-      <div className="flex flex-col gap-[10px] max-w-max bg-white">
-        <div className="text-text-primary text-center">
-          <h1 className="text-4xl mb-2 font-family-heading">
-            Check Weather Conditions
-          </h1>
-          <p className="font-family-heading">Provide your location details</p>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-6">
+      <div className="w-full max-w-4xl">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <div className="flex items-center justify-center gap-4 mb-6">
+            <div className="p-4 rounded-2xl bg-gradient-to-br from-blue-500/20 to-purple-600/20 border border-blue-500/30">
+              <MdLocationOn className="text-4xl text-blue-400" />
+            </div>
+            <div>
+              <h1 className="text-4xl font-bold gradient-text mb-2">
+                Check Weather Conditions
+              </h1>
+              <p className="text-gray-400">
+                Get real-time weather data for any location
+              </p>
+            </div>
+          </div>
         </div>
-        <form className="flex flex-col gap-2 mt-4">
-          <div className="p-2">
-            <label htmlFor="country">Country</label>
-            <Select
-              id="country"
-              name="country"
-              options={countries as any}
-              value={formik.values.country}
-              onChange={(value) => {
-                formik.setFieldValue("country", value);
-              }}
-              onBlur={formik.handleBlur}
-              className={`mt-1 border rounded ${
-                formik.errors?.country?.name
-                  ? "border-red-500"
-                  : "border-gray-300"
-              }`}
-              styles={customSelectStyles}
+
+        {/* Main Content */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Location Selection */}
+          <div className="glass-card p-6">
+            <LocationPicker
+              onLocationSelect={handleLocationSelect}
+              initialLocation={selectedLocation || undefined}
+              showMap={true}
             />
           </div>
-          <div className="p-2">
-            <label htmlFor="state">State</label>
-            <Select
-              id="state"
-              name="state"
-              options={states as any}
-              value={formik.values.state}
-              onChange={(value) => {
-                formik.setFieldValue("state", value);
-              }}
-              onBlur={formik.handleBlur}
-              className={`mt-1 border rounded ${
-                formik.errors?.state?.name
-                  ? "border-red-500"
-                  : "border-gray-300"
-              }`}
-              styles={customSelectStyles}
-            />
-          </div>
-          <div className="p-2">
-            <label htmlFor="city">City</label>
-            <Select
-              id="city"
-              name="city"
-              options={cities as any}
-              value={formik.values.city}
-              onChange={(value) => {
-                formik.setFieldValue("city", value);
-              }}
-              onBlur={formik.handleBlur}
-              className={`mt-1 border rounded ${
-                formik.errors?.city?.name ? "border-red-500" : "border-gray-300"
-              }`}
-              styles={customSelectStyles}
-            />
-          </div>
-          <div className="w-full flex items-center justify-between p-2 -mt-2 md:mt-4">
+
+          {/* Action Section */}
+          <div className="glass-card p-6 flex flex-col justify-center items-center">
+            <div className="text-center mb-6">
+              <h3 className="text-xl font-semibold text-white mb-2">Selected Location</h3>
+              {selectedLocation ? (
+                <div className="space-y-2">
+                  <p className="text-blue-400 font-medium">{selectedLocation.name}</p>
+                  {selectedLocation.formattedAddress && (
+                    <p className="text-gray-400 text-sm">{selectedLocation.formattedAddress}</p>
+                  )}
+                  {selectedLocation.coordinates && (
+                    <p className="text-gray-500 text-xs">
+                      {selectedLocation.coordinates.latitude.toFixed(4)}, {selectedLocation.coordinates.longitude.toFixed(4)}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-gray-400">Please select a location</p>
+              )}
+            </div>
+
+            {/* Check Weather Button */}
             <Button
-              label="Check"
-              _className="text-main w-full font-family-main bg-surface-background hover:bg-accent-hover disabled:bg-gray-600"
+              label={isPending ? "Checking Weather..." : "Check Weather"}
+              _className="bg-gradient-to-r from-blue-500 to-purple-600 text-white px-8 py-4 rounded-xl hover:from-blue-600 hover:to-purple-700 disabled:opacity-50 min-w-[200px]"
               loading={isPending}
-              type="button"
-              onClick={formik.handleSubmit}
-              disabled={!formik.isValid}
+              onClick={handleCheckWeather}
+              disabled={!selectedLocation?.coordinates || isPending}
             />
           </div>
-        </form>
+        </div>
+
+        {/* Weather Icons Decoration */}
+        <div className="flex justify-center items-center gap-8 mt-8 opacity-30">
+          <MdWbSunny className="text-4xl text-yellow-400" />
+          <MdCloudQueue className="text-4xl text-blue-400" />
+          <MdLocationOn className="text-4xl text-green-400" />
+        </div>
       </div>
     </div>
   );

@@ -13,7 +13,8 @@ import { RiBrainLine, RiShieldCheckLine, RiUserHeartLine } from "react-icons/ri"
 import { MdCloud, MdHealthAndSafety, MdArrowForward, MdArrowBack } from "react-icons/md";
 import * as Yup from "yup";
 
-const SignupSchema = Yup.object().shape({
+// Step 1 validation schema - only for personal info
+const PersonalInfoSchema = Yup.object().shape({
   fullname: Yup.string().required("Full name is required"),
   email: Yup.string().email("Invalid email").required("Email is required"),
   password: Yup.string()
@@ -32,32 +33,49 @@ export default function Signup() {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
 
-  const formik = useFormik({
+  // Step 1 form - Personal Info
+  const personalInfoFormik = useFormik({
     initialValues: {
       email: "",
       password: "",
       fullname: "",
       confirmPassword: "",
+    },
+    validationSchema: PersonalInfoSchema,
+    onSubmit: async (values) => {
+      await savePersonalInfo(values);
+    },
+  });
+
+  // Step 2 form - Health Profile
+  const healthProfileFormik = useFormik({
+    initialValues: {
       respiratoryConditions: "",
       emergencyContacts: "",
     },
-    validationSchema: SignupSchema,
-    onSubmit: async () => {},
+    onSubmit: async (values) => {
+      await saveHealthProfile(values);
+    },
   });
 
-  async function savePersonalInfo() {
+  async function savePersonalInfo(values: {
+    fullname: string;
+    email: string;
+    password: string;
+    confirmPassword: string;
+  }) {
     try {
       showLoading("Creating your account...");
       const payload = {
-        name: formik.values.fullname,
-        email: formik.values.email,
-        password: formik.values.password,
+        name: values.fullname,
+        email: values.email,
+        password: values.password,
         location: {},
       };
       const result = await registerUser(payload);
       const response = result?.data;
       if (response?.success) {
-        setTokens(response?.data?.accessToken);
+        setTokens(response?.data?.accessToken, response?.data?.refreshToken);
         toast.success(response?.message);
         setStep(2);
       }
@@ -69,12 +87,30 @@ export default function Signup() {
     }
   }
 
-  async function saveHealthProfile() {
+  async function saveHealthProfile(values: {
+    respiratoryConditions: string;
+    emergencyContacts: string;
+  }) {
     try {
       showLoading("Setting up your health profile...");
       const healthPayload = {
-        respiratoryConditions: initialHealthInfoValue.respiratoryConditions,
-        emergencyContacts: initialHealthInfoValue.emergencyContacts,
+        respiratoryConditions: values.respiratoryConditions ? 
+          { 
+            asthma: false, 
+            copd: false, 
+            allergies: values.respiratoryConditions.split(',').map(s => s.trim()).filter(s => s), 
+            other: [] 
+          } : 
+          initialHealthInfoValue.respiratoryConditions,
+        emergencyContacts: values.emergencyContacts ? 
+          [{ 
+            name: values.emergencyContacts, 
+            relationship: "", 
+            phone: "", 
+            email: "", 
+            isEmergencyContact: true 
+          }] : 
+          initialHealthInfoValue.emergencyContacts,
       };
 
       const result = await addHealthProfile(healthPayload);
@@ -166,49 +202,49 @@ export default function Signup() {
                 </div>
 
                 {/* Step 1 Form */}
-                <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); savePersonalInfo(); }}>
+                <form className="space-y-6" onSubmit={personalInfoFormik.handleSubmit}>
                   <div className="space-y-4">
                     <TextField
                       type="text"
                       placeholder="Enter your full name"
-                      value={formik.values.fullname}
+                      value={personalInfoFormik.values.fullname}
                       name="fullname"
-                      onChange={formik.handleChange}
-                      handleBlur={formik.handleBlur}
-                      error={formik.touched.fullname && formik.errors.fullname ? formik.errors.fullname : undefined}
+                      onChange={personalInfoFormik.handleChange}
+                      handleBlur={personalInfoFormik.handleBlur}
+                      error={personalInfoFormik.touched.fullname && personalInfoFormik.errors.fullname ? personalInfoFormik.errors.fullname : undefined}
                       label="Full Name"
                       required
                     />
                     <TextField
                       type="email"
                       placeholder="Enter your email"
-                      value={formik.values.email}
+                      value={personalInfoFormik.values.email}
                       name="email"
-                      onChange={formik.handleChange}
-                      handleBlur={formik.handleBlur}
-                      error={formik.touched.email && formik.errors.email ? formik.errors.email : undefined}
+                      onChange={personalInfoFormik.handleChange}
+                      handleBlur={personalInfoFormik.handleBlur}
+                      error={personalInfoFormik.touched.email && personalInfoFormik.errors.email ? personalInfoFormik.errors.email : undefined}
                       label="Email"
                       required
                     />
                     <TextField
                       type="password"
                       placeholder="Create a password"
-                      value={formik.values.password}
+                      value={personalInfoFormik.values.password}
                       name="password"
-                      onChange={formik.handleChange}
-                      handleBlur={formik.handleBlur}
-                      error={formik.touched.password && formik.errors.password ? formik.errors.password : undefined}
+                      onChange={personalInfoFormik.handleChange}
+                      handleBlur={personalInfoFormik.handleBlur}
+                      error={personalInfoFormik.touched.password && personalInfoFormik.errors.password ? personalInfoFormik.errors.password : undefined}
                       label="Password"
                       required
                     />
                     <TextField
                       type="password"
                       placeholder="Confirm your password"
-                      value={formik.values.confirmPassword}
+                      value={personalInfoFormik.values.confirmPassword}
                       name="confirmPassword"
-                      onChange={formik.handleChange}
-                      handleBlur={formik.handleBlur}
-                      error={formik.touched.confirmPassword && formik.errors.confirmPassword ? formik.errors.confirmPassword : undefined}
+                      onChange={personalInfoFormik.handleChange}
+                      handleBlur={personalInfoFormik.handleBlur}
+                      error={personalInfoFormik.touched.confirmPassword && personalInfoFormik.errors.confirmPassword ? personalInfoFormik.errors.confirmPassword : undefined}
                       label="Confirm Password"
                       required
                     />
@@ -228,7 +264,7 @@ export default function Signup() {
             ) : (
               <div>
                 {/* Step 2 - Health Profile */}
-                <div className="space-y-6">
+                <form className="space-y-6" onSubmit={healthProfileFormik.handleSubmit}>
                   <div className="text-center p-6 rounded-xl bg-gradient-to-br from-green-500/10 to-blue-500/10 border border-green-500/20">
                     <RiUserHeartLine className="text-4xl text-green-400 mx-auto mb-4" />
                     <h3 className="text-lg font-semibold text-white mb-2">Health Profile Setup</h3>
@@ -244,9 +280,10 @@ export default function Signup() {
                       </label>
                       <textarea
                         placeholder="Any respiratory conditions like asthma, allergies, etc."
-                        value={formik.values.respiratoryConditions}
+                        value={healthProfileFormik.values.respiratoryConditions}
                         name="respiratoryConditions"
-                        onChange={formik.handleChange}
+                        onChange={healthProfileFormik.handleChange}
+                        onBlur={healthProfileFormik.handleBlur}
                         className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 
                                  text-white placeholder-gray-400 transition-all duration-300
                                  focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50
@@ -262,9 +299,10 @@ export default function Signup() {
                       <input
                         type="text"
                         placeholder="Emergency contact name and phone"
-                        value={formik.values.emergencyContacts}
+                        value={healthProfileFormik.values.emergencyContacts}
                         name="emergencyContacts"
-                        onChange={formik.handleChange}
+                        onChange={healthProfileFormik.handleChange}
+                        onBlur={healthProfileFormik.handleBlur}
                         className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 
                                  text-white placeholder-gray-400 transition-all duration-300
                                  focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50
@@ -289,10 +327,10 @@ export default function Signup() {
                                 disabled:from-gray-500 disabled:to-gray-600 disabled:cursor-not-allowed"
                       icon={<TbUserPlus className="text-white" size={20} />}
                       loading={isPending}
-                      onClick={saveHealthProfile}
+                      type="submit"
                     />
                   </div>
-                </div>
+                </form>
               </div>
             )}
 
@@ -308,7 +346,7 @@ export default function Signup() {
                 </span>
               </p>
               <p className="text-xs text-gray-500">
-                © 2025 SafeZone. Powered by AI for your health and safety.
+                © 2025 SafeZone
               </p>
             </div>
           </div>

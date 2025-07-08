@@ -1,7 +1,9 @@
 import { useEffect, useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuthContext } from "../../context/auth-context";
 import { useGetDashboardData } from "../../hooks/useDashboard";
 import { useCheckWeather } from "../../hooks/useWeather";
+import LocationPicker from "../../components/LocationPicker";
 import { 
   WiDaySunny, 
   WiCloudy, 
@@ -17,31 +19,30 @@ import {
   MdAccessTime, 
   MdTrendingUp,
   MdWavingHand,
-  MdLocationOff,
-  MdRefresh,
-  MdSearch
+  MdHealthAndSafety,
+  MdRefresh
 } from "react-icons/md";
 import { RiAiGenerate2 } from "react-icons/ri";
 
-interface HealthRecommendation {
-  title: string;
-  description: string;
-  type: string;
-  priority?: string;
-  createdAt: string;
+interface LocationData {
+  name: string;
+  coordinates?: {
+    latitude: number;
+    longitude: number;
+  };
+  formattedAddress?: string;
+  city?: string;
+  state?: string;
+  country?: string;
 }
 
 export default function Dashboard() {
+  const navigate = useNavigate();
   const { useGetAuthenticatedUser } = useAuthContext();
   const { authUser, isAuthenticated } = useGetAuthenticatedUser();
-  const [locationError, setLocationError] = useState<string | null>(null);
-  const [isLoadingLocation, setIsLoadingLocation] = useState(false);
-  const [searchLocation, setSearchLocation] = useState("");
-  const [isSearching, setIsSearching] = useState(false);
-  const [hasRequestedLocation, setHasRequestedLocation] = useState(false);
-  
   const { data: dashboardData, isLoading: isDashboardLoading, refetch: refetchDashboard } = useGetDashboardData(isAuthenticated);
   const checkWeatherMutation = useCheckWeather();
+  const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
 
   // Debug: Log the dashboard data to see its structure
   useEffect(() => {
@@ -49,6 +50,7 @@ export default function Dashboard() {
     console.log('Dashboard data:', dashboardData);
     console.log('Dashboard loading state:', isDashboardLoading);
     console.log('Current weather:', dashboardData?.data?.currentWeather);
+    console.log('Recent searches:', dashboardData?.data?.recentSearches);
     console.log('Recent health recommendations:', dashboardData?.data?.recentHealthRecommendations);
     
     // Check the structure of each recommendation
@@ -58,104 +60,41 @@ export default function Dashboard() {
       console.log('Number of recommendations:', dashboardData.data.recentHealthRecommendations.length);
     }
     
+    // Check recent searches structure
+    if (dashboardData?.data?.recentSearches) {
+      console.log('Recent searches array:', dashboardData.data.recentSearches);
+      console.log('First search:', dashboardData.data.recentSearches[0]);
+      console.log('Location data:', dashboardData.data.recentSearches[0]?.location);
+    }
+    
     console.log('Health recommendations check:', {
       exists: !!dashboardData?.data?.recentHealthRecommendations,
       isArray: Array.isArray(dashboardData?.data?.recentHealthRecommendations),
-      hasRecommendations: dashboardData?.data?.recentHealthRecommendations?.length > 0,
+      hasRecommendations: dashboardData?.data?.recentHealthRecommendations && dashboardData.data.recentHealthRecommendations.length > 0,
       recommendationsLength: dashboardData?.data?.recentHealthRecommendations?.length,
-      recommendations: dashboardData?.data?.recentHealthRecommendations
+      recommendations: dashboardData?.data?.recentHealthRecommendations,
+      flattenedCount: dashboardData?.data?.recentHealthRecommendations?.flatMap(group => group.recommendations || []).length
     });
     console.log('=== END DEBUG ===');
   }, [dashboardData, isDashboardLoading]);
 
-  const handleLocationSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!searchLocation.trim() || isSearching || checkWeatherMutation.isPending) return;
-    
-    setIsSearching(true);
-    setLocationError(null);
+  const handleLocationSelect = useCallback(async (location: LocationData) => {
+    if (!location.coordinates) return;
     
     try {
       await checkWeatherMutation.mutateAsync({
-        locationName: searchLocation.trim()
+        latitude: location.coordinates.latitude,
+        longitude: location.coordinates.longitude,
+        locationName: location.name
       });
       
+      setSelectedLocation(location);
       // Refetch dashboard data after successful search
       await refetchDashboard();
-      setSearchLocation("");
     } catch (error) {
-      setLocationError("Failed to get weather data for this location.");
       console.error("Weather search error:", error);
-    } finally {
-      setIsSearching(false);
     }
-  };
-
-  const requestUserLocation = useCallback(async () => {
-    // Prevent multiple simultaneous requests
-    if (isLoadingLocation) return;
-    
-    setIsLoadingLocation(true);
-    setLocationError(null);
-    
-    if (!navigator.geolocation) {
-      setLocationError("Geolocation is not supported by this browser.");
-      setIsLoadingLocation(false);
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        const { latitude, longitude } = position.coords;
-        
-        try {
-          await checkWeatherMutation.mutateAsync({
-            latitude,
-            longitude,
-            locationName: `${latitude}, ${longitude}`
-          });
-          
-          // Refetch dashboard data after successful location update
-          await refetchDashboard();
-        } catch (error) {
-          setLocationError("Failed to get weather data for your location.");
-          console.error("Weather fetch error:", error);
-        } finally {
-          setIsLoadingLocation(false);
-        }
-      },
-      (error) => {
-        setIsLoadingLocation(false);
-        switch (error.code) {
-          case error.PERMISSION_DENIED:
-            setLocationError("Location access denied. Please enable location permissions.");
-            break;
-          case error.POSITION_UNAVAILABLE:
-            setLocationError("Location information is unavailable.");
-            break;
-          case error.TIMEOUT:
-            setLocationError("Location request timed out.");
-            break;
-          default:
-            setLocationError("An unknown error occurred while getting location.");
-            break;
-        }
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 600000 // 10 minutes
-      }
-    );
-  }, [checkWeatherMutation, refetchDashboard, isLoadingLocation]);
-
-  useEffect(() => {
-    // Only request location once when component mounts and user is authenticated
-    if (isAuthenticated && !hasRequestedLocation && !dashboardData?.data?.currentWeather) {
-      setHasRequestedLocation(true);
-      requestUserLocation();
-    }
-  }, [isAuthenticated, hasRequestedLocation, dashboardData?.data?.currentWeather, requestUserLocation]);
+  }, [checkWeatherMutation, refetchDashboard]);
 
   const getWeatherIcon = (condition: string) => {
     const conditionLower = condition.toLowerCase();
@@ -269,13 +208,13 @@ export default function Dashboard() {
   // };
 
   return (
-    <div className="w-full min-h-screen">
+    <div className="w-full min-h-screen responsive-padding">
       {/* Loading state for dashboard data */}
       {isDashboardLoading && (
         <div className="flex items-center justify-center min-h-[50vh]">
-          <div className="glass-card p-8 text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent mx-auto mb-4"></div>
-            <p className="text-gray-400">Loading your dashboard...</p>
+          <div className="glass-card card-responsive text-center">
+            <div className="animate-spin rounded-full h-8 w-8 sm:h-12 sm:w-12 border-4 border-blue-500 border-t-transparent mx-auto mb-4"></div>
+            <p className="text-gray-400 text-sm sm:text-base">Loading your dashboard...</p>
           </div>
         </div>
       )}
@@ -283,11 +222,11 @@ export default function Dashboard() {
       {/* Error state */}
       {!isDashboardLoading && !dashboardData && (
         <div className="flex items-center justify-center min-h-[50vh]">
-          <div className="glass-card p-8 text-center">
-            <p className="text-red-400 mb-4">Failed to load dashboard data</p>
+          <div className="glass-card card-responsive text-center">
+            <p className="text-red-400 mb-4 text-sm sm:text-base">Failed to load dashboard data</p>
             <button 
               onClick={() => refetchDashboard()}
-              className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600"
+              className="btn-responsive bg-blue-500 text-white border-0 hover:bg-blue-600 interactive-element"
             >
               Retry
             </button>
@@ -299,111 +238,107 @@ export default function Dashboard() {
       {!isDashboardLoading && dashboardData && (
         <>
           {/* Header Section */}
-          <div className="mb-8">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="p-4 rounded-2xl bg-gradient-to-br from-blue-500/20 to-purple-600/20 border border-blue-500/30">
-                <MdWavingHand className="text-3xl text-yellow-400" />
+          <div className="mb-6 sm:mb-8">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 mb-4 sm:mb-6">
+              <div className="ml-16 flex gap-3 sm:gap-4">
+                <div className="h-fit p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-gradient-to-br from-blue-500/20 to-purple-600/20 border border-blue-500/30">
+                  <MdWavingHand className="text-2xl sm:text-3xl text-yellow-400" />
+                </div>
+                <div>
+                  <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold gradient-text mb-1 sm:mb-2">
+                    {getGreeting()}, {authUser?.data?.user?.name || 'User'}!
+                  </h1>
+                  <p className="text-sm sm:text-base text-gray-400">
+                    Here's your personalized weather and health dashboard
+                  </p>
+                </div>
               </div>
-              <div>
-                <h1 className="text-4xl font-bold gradient-text mb-2">
-                  {getGreeting()}, {authUser?.data?.user?.name || 'User'}!
-                </h1>
-                <p className="text-gray-400">
-                  Here's your personalized weather and health dashboard
-                </p>
+              
+              {/* Quick Actions - Mobile Optimized */}
+              <div className="flex gap-2 sm:gap-3 ml-auto">
+                <button 
+                  onClick={() => refetchDashboard()}
+                  className="p-2 sm:p-3 rounded-lg sm:rounded-xl bg-white/10 hover:bg-white/20 text-white transition-all duration-300 interactive-element"
+                  title="Refresh"
+                >
+                  <MdRefresh className="text-lg sm:text-xl" />
+                </button>
               </div>
             </div>
           </div>
 
-      {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Weather Card - Takes up 2 columns */}
-        <div className="lg:col-span-2 glass-card p-6 relative overflow-hidden hover-lift">
-          <div className="absolute -top-4 -right-4 w-24 h-24 rounded-full bg-gradient-to-br from-blue-500/20 to-purple-600/20 blur-xl"></div>
+      {/* Main Content Grid - Responsive */}
+      <div className="  grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        {/* Weather Card - Takes up 2 columns on large screens */}
+        <div className="lg:col-span-2 glass-card card-responsive relative overflow-hidden hover-lift">
+          <div className="absolute -top-4 -right-4 w-16 h-16 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-blue-500/20 to-purple-600/20 blur-xl"></div>
           <div className="relative z-10">
-            <div className="flex items-center gap-3 mb-6">
+            <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
               <div className="p-3 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 glow-blue">
                 <WiThermometer className="text-2xl text-white" />
               </div>
-              <h2 className="text-2xl font-bold text-white">Current Weather</h2>
+              <h2 className="text-2xl font-bold text-white flex-1">Current Weather</h2>
+              <button
+                onClick={() => refetchDashboard()}
+                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
+                title="Refresh weather data"
+              >
+                <MdRefresh className="text-xl text-white" />
+              </button>
             </div>
             
             {dashboardData?.data?.currentWeather ? (
-              <div className="space-y-6">
+              <div className="space-y-3 sm:space-y-6">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-6">
-                    {getWeatherIcon(dashboardData.data.currentWeather.condition?.text || 'clear')}
+                  <div className="flex items-center gap-2">
+                    {getWeatherIcon(dashboardData.data.currentWeather.current?.condition?.text || 'clear')}
                     <div>
-                      <p className="text-5xl font-bold text-white mb-2">
-                        {dashboardData.data.currentWeather.temperature}°C
+                      <p className="text-4xl sm:text-5xl font-bold text-white">
+                        {dashboardData.data.currentWeather.current?.temp_c || dashboardData.data.currentWeather.temperature}°C
                       </p>
-                      <p className="text-xl text-gray-300 capitalize">
-                        {dashboardData.data.currentWeather.condition?.text || 'Clear'}
+                      <p className=" text-gray-300 capitalize">
+                        {dashboardData.data.currentWeather.current?.condition?.text || dashboardData.data.currentWeather.condition?.text || 'Clear'}
                       </p>
                     </div>
                   </div>
                   <div className="text-right">
                     <p className="text-gray-400 text-sm mb-1">Feels like</p>
                     <p className="text-2xl font-semibold text-white">
-                      {dashboardData.data.currentWeather.feelslike_c || dashboardData.data.currentWeather.temperature}°C
+                      {dashboardData.data.currentWeather.current?.feelslike_c || dashboardData.data.currentWeather.feelslike_c || dashboardData.data.currentWeather.temperature}°C
                     </p>
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 sm:gap-4">
                   <div className="glass-card p-4 text-center">
                     <WiHumidity className="text-3xl text-blue-400 mx-auto mb-2" />
                     <p className="text-sm text-gray-400">Humidity</p>
-                    <p className="text-xl font-bold text-white">{dashboardData.data.currentWeather.humidity}%</p>
+                    <p className="text-xl font-bold text-white">{dashboardData.data.currentWeather.current?.humidity || dashboardData.data.currentWeather.humidity}%</p>
                   </div>
                   <div className="glass-card p-4 text-center">
                     <WiCloud className="text-3xl text-gray-400 mx-auto mb-2" />
                     <p className="text-sm text-gray-400">Cloud Cover</p>
-                    <p className="text-xl font-bold text-white">{dashboardData.data.currentWeather.cloud}%</p>
+                    <p className="text-xl font-bold text-white">{dashboardData.data.currentWeather.current?.cloud || dashboardData.data.currentWeather.cloud}%</p>
                   </div>
-                  <div className="glass-card p-4 text-center">
+                  <div className="glass-card p-4 text-center col-span-2 sm:col-span-1">
                     <MdAccessTime className="text-3xl text-green-400 mx-auto mb-2" />
                     <p className="text-sm text-gray-400">Updated</p>
                     <p className="text-sm font-medium text-white">
-                      {new Date(dashboardData.data.currentWeather.last_updated).toLocaleTimeString()}
+                      {dashboardData.data.currentWeather.current?.last_updated || dashboardData.data.currentWeather.last_updated 
+                        ? new Date(dashboardData.data.currentWeather.current?.last_updated || dashboardData.data.currentWeather.last_updated!).toLocaleTimeString()
+                        : 'Unknown'
+                      }
                     </p>
                   </div>
                 </div>
               </div>
             ) : (
               <div className="text-center py-12">
-                {locationError ? (
-                  <div className="space-y-4">
-                    <MdLocationOff className="text-6xl text-red-500 mx-auto mb-4" />
-                    <p className="text-red-400 font-medium">{locationError}</p>
-                    <button
-                      onClick={requestUserLocation}
-                      disabled={isLoadingLocation}
-                      className="flex items-center gap-2 mx-auto px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all duration-200 disabled:opacity-50"
-                    >
-                      <MdRefresh className={`text-lg ${isLoadingLocation ? 'animate-spin' : ''}`} />
-                      {isLoadingLocation ? 'Getting Location...' : 'Try Again'}
-                    </button>
-                  </div>
-                ) : isLoadingLocation ? (
-                  <div className="space-y-4">
-                    <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent mx-auto"></div>
-                    <p className="text-gray-400">Getting your location...</p>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <RiAiGenerate2 className="text-6xl text-gray-500 mx-auto mb-4" />
-                    <p className="text-gray-400">No weather data available</p>
-                    <p className="text-sm text-gray-500 mt-2">Allow location access to get weather data</p>
-                    <button
-                      onClick={requestUserLocation}
-                      className="flex items-center gap-2 mx-auto px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all duration-200"
-                    >
-                      <MdLocationOn className="text-lg" />
-                      Allow Location
-                    </button>
-                  </div>
-                )}
+                <div className="space-y-4">
+                  <RiAiGenerate2 className="text-6xl text-gray-500 mx-auto mb-4" />
+                  <p className="text-gray-400">No weather data available</p>
+                  <p className="text-sm text-gray-500 mt-2">Use the location picker to get weather data for any location</p>
+                </div>
               </div>
             )}
           </div>
@@ -420,66 +355,35 @@ export default function Dashboard() {
               <h2 className="text-xl font-bold text-white">Location</h2>
             </div>
             
-            {/* Search Form */}
-            <form onSubmit={handleLocationSearch} className="mb-6">
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={searchLocation}
-                  onChange={(e) => setSearchLocation(e.target.value)}
-                  placeholder="Search location..."
-                  className="flex-1 px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500"
-                />
-                <button
-                  type="submit"
-                  disabled={isSearching || !searchLocation.trim()}
-                  className="px-4 py-2 bg-gradient-to-r from-green-500 to-blue-500 text-white rounded-lg hover:from-green-600 hover:to-blue-600 transition-all duration-200 disabled:opacity-50"
-                >
-                  {isSearching ? (
-                    <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
-                  ) : (
-                    <MdSearch className="text-lg" />
-                  )}
-                </button>
-              </div>
-            </form>
+            {/* Location Picker Component */}
+            <LocationPicker
+              onLocationSelect={handleLocationSelect}
+              initialLocation={selectedLocation || undefined}
+              showMap={true}
+              className="mb-4"
+            />
             
-            {dashboardData?.data?.currentWeather?.location ? (
-              <div className="space-y-4">
+            {/* Current Location Display */}
+            {dashboardData?.data?.recentSearches && dashboardData.data.recentSearches.length > 0 && (
+              <div className="mt-6 space-y-4">
                 <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-                  <p className="text-sm text-gray-400 mb-1">City</p>
-                  <p className="text-lg font-semibold text-white">{dashboardData.data.currentWeather.location.name}</p>
+                  <p className="text-sm text-gray-400 mb-1">Current Location</p>
+                  <p className="text-lg font-semibold text-white">
+                    {dashboardData.data.recentSearches[0].location.city || 'Unknown City'}
+                  </p>
                 </div>
-                <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-                  <p className="text-sm text-gray-400 mb-1">Region</p>
-                  <p className="text-lg font-semibold text-white">{dashboardData.data.currentWeather.location.region}</p>
-                </div>
+                {dashboardData.data.recentSearches[0].location.state && (
+                  <div className="p-4 rounded-xl bg-white/5 border border-white/10">
+                    <p className="text-sm text-gray-400 mb-1">Region</p>
+                    <p className="text-lg font-semibold text-white">{dashboardData.data.recentSearches[0].location.state}</p>
+                  </div>
+                )}
                 <div className="p-4 rounded-xl bg-white/5 border border-white/10">
                   <p className="text-sm text-gray-400 mb-1">Country</p>
-                  <p className="text-lg font-semibold text-white">{dashboardData.data.currentWeather.location.country}</p>
+                  <p className="text-lg font-semibold text-white">
+                    {dashboardData.data.recentSearches[0].location.country || 'Unknown Country'}
+                  </p>
                 </div>
-                <div className="p-4 rounded-xl bg-white/5 border border-white/10">
-                  <p className="text-sm text-gray-400 mb-1">Coordinates</p>
-                  <p className="text-sm font-mono text-white">{dashboardData.data.currentWeather.location.lat}, {dashboardData.data.currentWeather.location.lon}</p>
-                </div>
-              </div>
-            ) : (
-              <div className="text-center py-8">
-                <MdLocationOn className="text-5xl text-gray-500 mx-auto mb-4" />
-                <p className="text-gray-400">No location data available</p>
-                <p className="text-sm text-gray-500 mt-2">Search for a location or enable location to see weather data</p>
-                <button
-                  onClick={requestUserLocation}
-                  disabled={isLoadingLocation}
-                  className="mt-4 flex items-center gap-2 mx-auto px-6 py-3 bg-gradient-to-r from-green-500 to-blue-500 text-white rounded-lg hover:from-green-600 hover:to-blue-600 transition-all duration-200 disabled:opacity-50"
-                >
-                  {isLoadingLocation ? (
-                    <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
-                  ) : (
-                    <MdLocationOn className="text-lg" />
-                  )}
-                  {isLoadingLocation ? 'Getting Location...' : 'Use Current Location'}
-                </button>
               </div>
             )}
           </div>
@@ -496,26 +400,29 @@ export default function Dashboard() {
               <h2 className="text-2xl font-bold text-white">Health Insights</h2>
             </div>
             
-            {dashboardData?.data?.recentHealthRecommendations?.length > 0 ? (
+            {dashboardData?.data?.recentHealthRecommendations && dashboardData.data.recentHealthRecommendations.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {dashboardData.data.recentHealthRecommendations.slice(0, 3).map((recommendation: HealthRecommendation, index: number) => (
-                  <div key={index} className="p-6 rounded-xl bg-gradient-to-br from-blue-500/10 to-purple-600/10 border border-blue-500/20 hover-lift">
-                    <div className="text-center">
-                      <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center mx-auto mb-4 glow-blue">
-                        <span className="text-2xl">{getRecommendationIcon(recommendation.type)}</span>
+                {dashboardData.data.recentHealthRecommendations
+                  .flatMap((group) => group.recommendations || [])
+                  .slice(0, 3)
+                  .map((recommendation, index: number) => (
+                    <div key={recommendation._id || index} className="p-6 rounded-xl bg-gradient-to-br from-blue-500/10 to-purple-600/10 border border-blue-500/20 hover-lift">
+                      <div className="text-center">
+                        <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center mx-auto mb-4 glow-blue">
+                          <span className="text-2xl">{getRecommendationIcon(recommendation.type)}</span>
+                        </div>
+                        <h3 className="text-lg font-semibold text-white mb-2">{recommendation.title}</h3>
+                        <p className="text-sm text-gray-400">
+                          {recommendation.description}
+                        </p>
                       </div>
-                      <h3 className="text-lg font-semibold text-white mb-2">{recommendation.title}</h3>
-                      <p className="text-sm text-gray-400">
-                        {recommendation.description}
-                      </p>
                     </div>
-                  </div>
-                ))}
+                  ))}
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
                 {/* Card 1: Temperature */}
-                <div className="p-6 rounded-xl bg-gradient-to-br from-blue-500/10 to-purple-600/10 border border-blue-500/20 hover-lift">
+                <div className="p-2 sm:p-6 rounded-xl bg-gradient-to-br from-blue-500/10 to-purple-600/10 border border-blue-500/20 hover-lift">
                   <div className="text-center">
                     <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center mx-auto mb-4 glow-blue">
                       <span className="text-2xl">🌡️</span>
@@ -523,7 +430,7 @@ export default function Dashboard() {
                     <h3 className="text-lg font-semibold text-white mb-2">Temperature Alert</h3>
                     <p className="text-sm text-gray-400">
                       {dashboardData?.data?.currentWeather 
-                        ? `Current weather is ${dashboardData.data.currentWeather.temperature}°C - ${getTemperatureAdvice(dashboardData.data.currentWeather.temperature)}`
+                        ? `Current weather is ${dashboardData.data.currentWeather.current?.temp_c || dashboardData.data.currentWeather.temperature || 0}°C - ${getTemperatureAdvice(dashboardData.data.currentWeather.current?.temp_c || dashboardData.data.currentWeather.temperature || 0)}`
                         : 'Enable location to get temperature insights'
                       }
                     </p>
@@ -539,7 +446,7 @@ export default function Dashboard() {
                     <h3 className="text-lg font-semibold text-white mb-2">Hydration</h3>
                     <p className="text-sm text-gray-400">
                       {dashboardData?.data?.currentWeather 
-                        ? `Humidity is ${dashboardData.data.currentWeather.humidity}% - ${getHumidityAdvice(dashboardData.data.currentWeather.humidity)}`
+                        ? `Humidity is ${dashboardData.data.currentWeather.current?.humidity || dashboardData.data.currentWeather.humidity || 0}% - ${getHumidityAdvice(dashboardData.data.currentWeather.current?.humidity || dashboardData.data.currentWeather.humidity || 0)}`
                         : 'Enable location to get hydration insights'
                       }
                     </p>
@@ -555,7 +462,7 @@ export default function Dashboard() {
                     <h3 className="text-lg font-semibold text-white mb-2">UV Protection</h3>
                     <p className="text-sm text-gray-400">
                       {dashboardData?.data?.currentWeather 
-                        ? `Cloud cover is ${dashboardData.data.currentWeather.cloud}% - ${getUVAdvice(dashboardData.data.currentWeather.cloud)}`
+                        ? `Cloud cover is ${dashboardData.data.currentWeather.current?.cloud || dashboardData.data.currentWeather.cloud || 0}% - ${getUVAdvice(dashboardData.data.currentWeather.current?.cloud || dashboardData.data.currentWeather.cloud || 0)}`
                         : 'Enable location to get UV protection insights'
                       }
                     </p>
@@ -563,6 +470,17 @@ export default function Dashboard() {
                 </div>
               </div>
             )}
+            
+            {/* Generate Recommendation Button */}
+            <div className="mt-6 text-center">
+              <button
+                onClick={() => navigate("/weather-health/generate-recommendation")}
+                className="inline-flex items-center gap-3 px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl hover:from-purple-600 hover:to-pink-600 transition-all duration-200"
+              >
+                <MdHealthAndSafety className="text-xl" />
+                Generate Personalized Recommendation
+              </button>
+            </div>
           </div>
         </div>
       </div>
