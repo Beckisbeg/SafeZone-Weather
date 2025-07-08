@@ -40,7 +40,8 @@ export default function Login() {
           toast.success(response?.message);
           navigate("/weather-health/dashboard");
         }
-      } catch (error) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } catch (error: any) {
         console.log("error::", error);
         toast.error(error?.response?.data?.message || "An error occured, try again");
       }

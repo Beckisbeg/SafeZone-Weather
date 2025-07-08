@@ -26,6 +26,14 @@ interface LocationData {
   country?: string;
 }
 
+interface EmergencyContact {
+  name: string;
+  relationship: string;
+  phone: string;
+  email: string;
+  isEmergencyContact: boolean;
+}
+
 export default function GenerateRecommendation() {
   const navigate = useNavigate();
   const { useGetAuthenticatedUser } = useAuthContext();
@@ -132,42 +140,90 @@ export default function GenerateRecommendation() {
               </div>
               
               <div className="space-y-4">
-                {/* Age */}
-                <div className="flex items-center justify-between">
-                  <span className="text-gray-400">Age</span>
-                  <span className="text-white">{healthProfile?.age} years</span>
-                </div>
-                
-                {/* Gender */}
-                <div className="flex items-center justify-between">
-                  <span className="text-gray-400">Gender</span>
-                  <span className="text-white capitalize">{healthProfile?.gender}</span>
-                </div>
-                
                 {/* Respiratory Conditions */}
-                <div className="border-t border-white/10 pt-4">
-                  <h4 className="text-white font-medium mb-2">Respiratory Conditions</h4>
-                  <div className="space-y-2">
-                    {healthProfile?.respiratoryConditions?.asthma && (
-                      <div className="flex items-center gap-2">
-                        <MdCheckCircle className="text-green-400" />
+                <div>
+                  <h4 className="text-white font-medium mb-3">Respiratory Conditions</h4>
+                  <div className="space-y-3">
+                    {healthProfile?.data?.respiratoryConditions?.asthma && (
+                      <div className="flex items-center gap-2 p-2 rounded-lg bg-blue-500/10 border border-blue-500/20">
+                        <MdCheckCircle className="text-blue-400" />
                         <span className="text-gray-300">Asthma</span>
                       </div>
                     )}
-                    {healthProfile?.respiratoryConditions?.copd && (
-                      <div className="flex items-center gap-2">
-                        <MdCheckCircle className="text-green-400" />
+                    {healthProfile?.data?.respiratoryConditions?.copd && (
+                      <div className="flex items-center gap-2 p-2 rounded-lg bg-orange-500/10 border border-orange-500/20">
+                        <MdCheckCircle className="text-orange-400" />
                         <span className="text-gray-300">COPD</span>
                       </div>
                     )}
-                    {healthProfile?.respiratoryConditions?.allergies && healthProfile?.respiratoryConditions?.allergies.length > 0 && (
-                      <div className="flex items-center gap-2">
-                        <MdCheckCircle className="text-green-400" />
-                        <span className="text-gray-300">Allergies: {healthProfile?.respiratoryConditions?.allergies?.join(', ')}</span>
+                    {healthProfile?.data?.respiratoryConditions?.allergies && healthProfile?.data?.respiratoryConditions?.allergies.length > 0 && (
+                      <div className="p-2 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
+                        <div className="flex items-center gap-2 mb-2">
+                          <MdCheckCircle className="text-yellow-400" />
+                          <span className="text-gray-300 font-medium">Allergies:</span>
+                        </div>
+                        <div className="ml-6 flex flex-wrap gap-2">
+                          {healthProfile?.data?.respiratoryConditions?.allergies?.map((allergy: string, index: number) => (
+                            <span key={index} className="px-2 py-1 text-xs bg-yellow-500/20 text-yellow-300 rounded-full">
+                              {allergy}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {healthProfile?.data?.respiratoryConditions?.other && healthProfile?.data?.respiratoryConditions?.other.length > 0 && (
+                      <div className="p-2 rounded-lg bg-purple-500/10 border border-purple-500/20">
+                        <div className="flex items-center gap-2 mb-2">
+                          <MdCheckCircle className="text-purple-400" />
+                          <span className="text-gray-300 font-medium">Other Conditions:</span>
+                        </div>
+                        <div className="ml-6 flex flex-wrap gap-2">
+                          {healthProfile?.data?.respiratoryConditions?.other?.map((condition: string, index: number) => (
+                            <span key={index} className="px-2 py-1 text-xs bg-purple-500/20 text-purple-300 rounded-full">
+                              {condition}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {(!healthProfile?.data?.respiratoryConditions?.asthma && 
+                      !healthProfile?.data?.respiratoryConditions?.copd && 
+                      (!healthProfile?.data?.respiratoryConditions?.allergies || healthProfile?.data?.respiratoryConditions?.allergies.length === 0) &&
+                      (!healthProfile?.data?.respiratoryConditions?.other || healthProfile?.data?.respiratoryConditions?.other.length === 0)) && (
+                      <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/20 text-center">
+                        <span className="text-green-400">No respiratory conditions reported</span>
                       </div>
                     )}
                   </div>
                 </div>
+
+                {/* Emergency Contacts */}
+                {healthProfile?.data?.emergencyContacts && healthProfile?.data?.emergencyContacts.length > 0 && (
+                  <div className="border-t border-white/10 pt-4">
+                    <h4 className="text-white font-medium mb-3">Emergency Contacts</h4>
+                    <div className="space-y-2">
+                      {healthProfile?.data?.emergencyContacts?.slice(0, 2).map((contact: EmergencyContact, index: number) => (
+                        <div key={index} className="p-2 rounded-lg bg-red-500/10 border border-red-500/20">
+                          <div className="flex items-center gap-2">
+                            <MdCheckCircle className="text-red-400" />
+                            <span className="text-gray-300 font-medium">{contact.name}</span>
+                            {contact.relationship && (
+                              <span className="text-gray-500 text-sm">({contact.relationship})</span>
+                            )}
+                          </div>
+                          <div className="ml-6 text-sm text-gray-400">
+                            {contact.phone}
+                          </div>
+                        </div>
+                      ))}
+                      {healthProfile?.data?.emergencyContacts?.length > 2 && (
+                        <div className="text-center text-gray-500 text-sm">
+                          +{healthProfile?.data?.emergencyContacts?.length - 2} more contact(s)
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
