@@ -5,10 +5,12 @@ import { toast } from "react-toastify";
 import { useLocationStore, useWeatherStore } from "../../store/store";
 import { useNavigate } from "react-router-dom";
 import LocationPicker from "../../components/LocationPicker";
+import { notificationService } from "../../services/notificationService";
 import { 
   MdLocationOn, 
   MdCloudQueue,
-  MdWbSunny
+  MdWbSunny,
+  MdEmail
 } from "react-icons/md";
 
 interface LocationData {
@@ -31,9 +33,33 @@ export default function CheckWeather() {
     (state) => state.setWeatherCondition
   );
   const [selectedLocation, setSelectedLocation] = useState<LocationData | null>(null);
+  const [isEmailSending, setIsEmailSending] = useState(false);
+  const [lastWeatherData, setLastWeatherData] = useState<unknown>(null);
 
   const handleLocationSelect = (location: LocationData) => {
     setSelectedLocation(location);
+  };
+
+  const handleSendEmail = async () => {
+    if (!lastWeatherData || !selectedLocation) {
+      toast.error("Please check weather first before sending email");
+      return;
+    }
+
+    setIsEmailSending(true);
+    try {
+      await notificationService.sendWeatherEmail({
+        weatherData: lastWeatherData,
+        location: selectedLocation
+      });
+      
+      toast.success("Weather report sent to your email successfully!");
+    } catch (error) {
+      console.error("Failed to send email:", error);
+      toast.error("Failed to send weather report email. Please try again.");
+    } finally {
+      setIsEmailSending(false);
+    }
   };
 
   const handleCheckWeather = async () => {
@@ -53,6 +79,9 @@ export default function CheckWeather() {
       if (result.status === 200) {
         const weatherData = result?.data?.data;
         const responseMessage = result?.data?.message;
+        
+        // Store weather data for email functionality
+        setLastWeatherData(weatherData);
         
         // Store weather data in state for other components
         setLocation(weatherData?.location);
@@ -110,7 +139,7 @@ export default function CheckWeather() {
           </div>
 
           {/* Action Section */}
-          <div className="glass-card p-6 flex flex-col justify-center items-center">
+          <div className="glass-card p-6 flex flex-col justify-center">
             <div className="text-center mb-6">
               <h3 className="text-xl font-semibold text-white mb-2">Selected Location</h3>
               {selectedLocation ? (
@@ -130,14 +159,42 @@ export default function CheckWeather() {
               )}
             </div>
 
-            {/* Check Weather Button */}
-            <Button
-              label={isPending ? "Checking Weather..." : "Check Weather"}
-              _className="bg-gradient-to-r from-blue-500 to-purple-600 text-white px-8 py-4 rounded-xl hover:from-blue-600 hover:to-purple-700 disabled:opacity-50 min-w-[200px]"
-              loading={isPending}
-              onClick={handleCheckWeather}
-              disabled={!selectedLocation?.coordinates || isPending}
-            />
+            {/* Action Buttons */}
+            <div className="space-y-4">
+              {/* Check Weather Button */}
+              <Button
+                label={isPending ? "Checking Weather..." : "Check Weather"}
+                _className="bg-gradient-to-r from-blue-500 to-purple-600 text-white px-8 py-4 rounded-xl hover:from-blue-600 hover:to-purple-700 disabled:opacity-50 w-full"
+                loading={isPending}
+                onClick={handleCheckWeather}
+                disabled={!selectedLocation?.coordinates || isPending}
+              />
+
+              {/* Send Email Button */}
+              {!!lastWeatherData && (
+                <button
+                  onClick={handleSendEmail}
+                  disabled={isEmailSending}
+                  className="bg-gradient-to-r from-green-500 to-teal-600 text-white px-8 py-3 rounded-xl hover:from-green-600 hover:to-teal-700 disabled:opacity-50 w-full flex items-center justify-center gap-2 transition-all duration-200"
+                >
+                  {isEmailSending ? (
+                    <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent" />
+                  ) : (
+                    <MdEmail className="text-lg" />
+                  )}
+                  {isEmailSending ? "Sending Email..." : "Send Weather Report"}
+                </button>
+              )}
+            </div>
+
+            {/* Info Text */}
+            {!!lastWeatherData && (
+              <div className="mt-4 p-3 bg-green-500/10 border border-green-500/30 rounded-lg">
+                <p className="text-sm text-green-400 text-center">
+                  ✅ Weather data available - You can now send an email report!
+                </p>
+              </div>
+            )}
           </div>
         </div>
 
