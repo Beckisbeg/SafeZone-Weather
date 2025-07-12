@@ -1,4 +1,4 @@
-import { QueryClient, useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Axios } from "../services/axios";
 import type { AxiosResponse } from "axios";
 
@@ -24,7 +24,7 @@ interface MedicalInfo {
 }
 
 export function useAddHealthProfile() {
-  const queryClient = new QueryClient();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (body: MedicalInfo) => {
       return await Axios.post("/api/health-profile", body);
@@ -38,7 +38,7 @@ export function useAddHealthProfile() {
 export function useGetHealthProfile(enabled: boolean) {
   return useQuery({
     queryKey: ["health-profile"],
-    queryFn: async (): Promise<any> => {
+    queryFn: async (): Promise<MedicalInfo> => {
       const res: AxiosResponse<MedicalInfo> = await Axios.get(
         "/api/health-profile"
       );
