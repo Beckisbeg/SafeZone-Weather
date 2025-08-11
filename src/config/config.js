@@ -10,7 +10,7 @@ export default {
   PORT: process.env.PORT || 5000,
   
   // MongoDB connection
-  MONGO_URI: process.env.MONGO_URI || 'mongodb+srv://mountain:mountain2402@cluster0.yqvrf18.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0',
+  MONGO_URI: process.env.MONGO_URI,
   
   // JWT configuration
   JWT_SECRET: process.env.JWT_SECRET || 'your_jwt_secret_key',
